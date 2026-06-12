@@ -1,28 +1,37 @@
 import Link from "next/link";
-import Image from "next/image";
-import nextConfig from "../../../next.config.mjs";
-
-const BasePath = nextConfig.basePath || ""
 
 const HeaderComponent: React.FC = () => {
     return (
+        <header className="fixed top-0 left-0 z-40 flex w-full items-center border-b border-white/10 bg-[#05080a]/80 px-5 py-3 font-sans backdrop-blur-md">
+            <Link
+                href={"/home"}
+                className="text-lg font-semibold text-white transition-colors hover:text-gray-300"
+            >
+                tsune
+            </Link>
 
-        <div className={"items-center absolute z-10 flex w-full  flex-row min-h-min bg-emerald-600/90 rounded-b-2xl"}>
-            <Image src={BasePath + "/favicons/favicon-32x32.png"} alt={"icon"} className={"m-2"} width={30}
-                   height={30}/>
-            <div className={"p-4 rounded-3xl text-white"}>
-                <Link href={"/home"} className={"hover:underline"}>
+            <nav className="ml-auto flex items-center gap-1 text-sm">
+                <Link
+                    href={"/home"}
+                    className="rounded px-3 py-1 text-gray-400 transition-colors hover:bg-white/5 hover:text-white"
+                >
                     Home
                 </Link>
-            </div>
-            <div className={"p-4 rounded-3xl text-white"}>
-                <Link href={"/whoami"} className={"hover:underline"}>
+                <Link
+                    href={"/home#whoami"}
+                    className="rounded px-3 py-1 text-gray-400 transition-colors hover:bg-white/5 hover:text-white"
+                >
                     whoami
                 </Link>
-            </div>
-        </div>
+                <Link
+                    href={"/home#blog"}
+                    className="rounded px-3 py-1 text-gray-400 transition-colors hover:bg-white/5 hover:text-white"
+                >
+                    Blog
+                </Link>
+            </nav>
+        </header>
+    );
+};
 
-    )
-}
-
-export default HeaderComponent
+export default HeaderComponent;

@@ -1,181 +1,132 @@
 "use client";
 
-import Link from "next/link";
-import {FormEvent, useEffect, useState} from "react";
-import nextConfig from "../../../next.config.mjs";
+import { useEffect, useState } from "react";
+import { FaChevronDown } from "react-icons/fa";
 
-const BasePath = nextConfig.basePath || ""
 import HeaderComponent from "@/app/components/header";
+import WorldMap from "@/app/components/splash/worldMap";
 import BlogCard from "@/app/components/blogCard";
-import {blogData} from "@/app/components/blogData";
-import TestCard from "@/app/components/testCard";
-import Image from "next/image";
-import LoadComponent from "@/app/home/loadComponent";
-import XMLTreeViewer from "@/app/components/XMLTreeViewer";
+import ProfileComponent from "@/app/components/profile";
+import {
+    BlogEntry,
+    descriptionFor,
+    fetchBlogEntries,
+} from "@/app/components/blog";
 
 export default function Home() {
-
-    const sleep = async (ms: number) => {
-        return new Promise((resolve) => setTimeout(resolve, ms))
-    }
-
-    const [isLoading, setIsLoading] = useState(true)
-    const [isVisible, setIsVisible] = useState(true)
+    // ---- live blog feed ----
+    const [entries, setEntries] = useState<BlogEntry[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
-        const timer = setTimeout(() => {
-            setIsLoading(false)
-
-            setTimeout(() => {
-                setIsVisible(false)
-            }, 500)
-
-        }, 1000)
-
-        return () => clearTimeout(timer)
+        const ctrl = new AbortController();
+        fetchBlogEntries(ctrl.signal)
+            .then((e) => {
+                setEntries(e);
+                setError(null);
+            })
+            .catch((err) => {
+                if (err?.name !== "AbortError") setError(err.message ?? "unknown error");
+            })
+            .finally(() => setLoading(false));
+        return () => ctrl.abort();
     }, []);
 
     return (
-        <>
-            <div className={`bg-white ${isVisible ? "overflow-hidden" : ""} relative flex flex-col items-center justify-center min-h-screen min-w-full`}>
-                <main className={"bg-white min-h-screen min-w-full"}>
-                    <div className={`absolute z-10 ${isLoading ? "bg-white" : "bg-transparent"} min-h-screen min-w-full ${!isVisible ? `invisible`: `visible`}`}>
-                        <LoadComponent isLoading={isLoading}/>
-                    </div>
-                    <div className={"absolute z-0 bg-white min-h-screen min-w-full"}>
-                        <HeaderComponent/>
-                        <div style={{position: "relative", height: 550, overflow: "hidden"}}
-                             className={"items-center justify-center"}>
-                            <Image src={BasePath + "/images/pic2.jpg"} alt={"pic"}
-                                   layout={"fill"}
-                                   objectFit={"cover"}
+        <main className="min-h-screen w-full text-emerald-100">
+            <HeaderComponent />
+
+            {/* ================= HERO ================= */}
+            <section className="relative h-screen w-full overflow-hidden flex flex-col items-center justify-center">
+                <WorldMap className="absolute inset-0 h-full w-full" />
+                {/* vignette */}
+                <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,#05080a_95%)]" />
+
+                <div className="relative z-10 flex flex-col items-center px-4 text-center">
+                    <h1
+                        data-text="pwned by tsune"
+                        className="glitch flicker select-none font-extrabold leading-none text-5xl sm:text-7xl md:text-8xl lg:text-9xl"
+                    >
+                        pwned by tsune
+                    </h1>
+                </div>
+
+                <a
+                    href="#whoami"
+                    className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10 text-emerald-400/70 hover:text-emerald-300 transition-colors"
+                    aria-label="scroll down"
+                >
+                    <FaChevronDown className="bob" />
+                </a>
+            </section>
+
+            {/* ================= WHOAMI ================= */}
+            <section id="whoami" className="relative w-full px-4 py-24 scroll-mt-20">
+                <ProfileComponent />
+            </section>
+
+            <div className="mx-auto w-3/4 border-t border-emerald-500/10" />
+
+            {/* ================= BLOG ================= */}
+            <section
+                id="blog"
+                className="relative w-full pb-28 pt-16 scroll-mt-20"
+            >
+                {/* heading */}
+                <div className="flex flex-col items-center">
+                    <p className="font-sans font-semibold md:text-3xl text-2xl text-white">Blog</p>
+                </div>
+
+                <div className="mt-6 border-t-2 border-t-emerald-500/40" />
+
+                {/* states */}
+                {loading && (
+                    <div className="flex flex-col items-center mt-6">
+                        {Array.from({ length: 4 }).map((_, i) => (
+                            <div
+                                key={i}
+                                className="m-5 h-40 w-4/5 lg:w-1/2 md:w-2/3 animate-pulse rounded-2xl border border-emerald-500/10 bg-emerald-500/5"
                             />
-                            <div style={{position: "absolute", bottom: 0, width: "100%"}}>
-                                <svg className="waves" xmlns="http://www.w3.org/2000/svg"
-                                     xmlnsXlink="http://www.w3.org/1999/xlink"
-                                     viewBox="0 24 150 28" preserveAspectRatio="none" shapeRendering="auto">
-                                    <defs>
-                                        <path id="gentle-wave"
-                                              d="M-160 44c30 0 58-18 88-18s 58 18 88 18 58-18 88-18 58 18 88 18 v44h-352z"/>
-                                    </defs>
-                                    <g className="parallax">
-                                        <use xlinkHref="#gentle-wave" x="48" y="0" fill="rgba(255,255,255,0.7)"/>
-                                        <use xlinkHref="#gentle-wave" x="48" y="3" fill="rgba(255,255,255,0.5)"/>
-                                        <use xlinkHref="#gentle-wave" x="48" y="5" fill="rgba(255,255,255,0.3)"/>
-                                        <use xlinkHref="#gentle-wave" x="48" y="7" fill="#fff"/>
-                                    </g>
-                                </svg>
-                            </div>
-                        </div>
-                        <div className={"flex flex-col items-center mt-2"}>
-                            <p className={"md:text-8xl sm:text-6xl text-3xl "}><span
-                                className={"text-emerald-600"}>pwned</span> by <span
-                                className={"text-emerald-600"}>tsune</span></p>
-                        </div>
-
-                        <div className={"flex flex-col m-2 items-center"}>
-                            <p className={"text-2xl text-emerald-600"}>Blog</p>
-                        </div>
-
-
-                        <div className={"flex w-auto md:flex-row flex-col border-t-2 border-t-emerald-500"}>
-
-                        <div className={"flex md:w-3/4 w-full md:border-r-2 border-0"}>
-                        <div className={"flex flex-grow flex-auto"}/>
-                        <div className={"flex mb-6 w-full flex-col items-center flex-grow"} id={"blog"}>
-                            {
-                                blogData.map((data, index) => (
-                                    <TestCard
-                                        key={"blogCard_" + data.title + index.toString()}
-                                        title={data.title}
-                                        description={data.description}
-                                        link={data.link}/>
-                                ))
-                            }
-                        </div>
-                        </div>
-                        <XMLTreeViewer />
-                        </div>
+                        ))}
                     </div>
-                </main>
-            </div>
-            <style jsx>
-                {`
-                    .slide-img {
-                        display: block;
-                        width: 55%;
-                        height: 55%;
-                        object-fit: cover;
-                    }
+                )}
 
-                    .waves {
-                        position: relative;
-                        width: 100%;
-                        height: 15vh;
-                        margin-bottom: -7px; /*Fix for safari gap*/
-                        min-height: 100px;
-                        max-height: 150px;
-                    }
+                {error && !loading && (
+                    <div className="mx-auto mt-8 w-4/5 lg:w-1/2 rounded-2xl border border-red-500/30 bg-red-500/5 p-5 font-mono text-sm text-red-300">
+                        <p>[!] failed to read blog feed</p>
+                        <p className="mt-1 text-red-400/70">{error}</p>
+                        <button
+                            type="button"
+                            onClick={() => window.location.reload()}
+                            className="mt-3 rounded border border-red-400/40 px-3 py-1 text-red-200 hover:bg-red-500/10"
+                        >
+                            ./retry
+                        </button>
+                    </div>
+                )}
 
-                    .content {
-                        position: relative;
-                        height: 20vh;
-                        text-align: center;
-                        background-color: white;
-                    }
-
-                    /* Animation */
-
-                    .parallax > use {
-                        animation: move-forever 25s cubic-bezier(.55, .5, .45, .5) infinite;
-                    }
-
-                    .parallax > use:nth-child(1) {
-                        animation-delay: -2s;
-                        animation-duration: 7s;
-                    }
-
-                    .parallax > use:nth-child(2) {
-                        animation-delay: -3s;
-                        animation-duration: 10s;
-                    }
-
-                    .parallax > use:nth-child(3) {
-                        animation-delay: -4s;
-                        animation-duration: 13s;
-                    }
-
-                    .parallax > use:nth-child(4) {
-                        animation-delay: -5s;
-                        animation-duration: 20s;
-                    }
-
-                    @keyframes move-forever {
-                        0% {
-                            transform: translate3d(-90px, 0, 0);
-                        }
-                        100% {
-                            transform: translate3d(85px, 0, 0);
-                        }
-                    }
-
-                    /*Shrinking for mobile*/
-                    @media (max-width: 768px) {
-                        .waves {
-                            height: 40px;
-                            min-height: 40px;
-                        }
-
-                        .content {
-                            height: 30vh;
-                        }
-
-                        h1 {
-                            font-size: 24px;
-                        }
-                    }
-                `}
-            </style>
-        </>
-    )
+                {!loading && !error && (
+                    <div className="flex flex-col items-center mt-2" id="blogList">
+                        {entries.map((entry, index) => (
+                            <div
+                                key={entry.topic + index}
+                                className="flex w-full justify-center rise"
+                                style={{ animationDelay: `${Math.min(index, 12) * 60}ms` }}
+                            >
+                                <BlogCard
+                                    title={entry.title}
+                                    description={descriptionFor(entry)}
+                                    link={entry.link}
+                                    category={entry.category}
+                                    topic={entry.topic}
+                                    index={index}
+                                />
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </section>
+        </main>
+    );
 }

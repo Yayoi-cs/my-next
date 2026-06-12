@@ -1,6 +1,10 @@
-import {blogCardArgs} from "@/app/components/blogCard";
+export interface BlogStaticEntry {
+    title: string;
+    description: string[];
+    link: string;
+}
 
-export const blogData: blogCardArgs[] = [
+export const blogData: BlogStaticEntry[] = [
     {
         title: "Midnight Flag CTF Final Writeup",
         description: ["writeup for grey ctf 2025"],
