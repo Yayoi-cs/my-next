@@ -14,7 +14,7 @@ export interface BlogEntry {
 export const BLOG_XML_URL =
     "https://raw.githubusercontent.com/Yayoi-cs/blog/refs/heads/master/Writerside/tsune.tree";
 
-const BLOG_BASE = "https://blog.reg.rip";
+export const BLOG_BASE = "https://blog.reg.rip";
 
 /** "Midnight-CTF-2025-Final.md" -> "Midnight CTF 2025 Final" */
 const humanize = (topic: string): string =>
@@ -33,10 +33,11 @@ const descByLink: Record<string, string[]> = blogData.reduce((acc, d) => {
     return acc;
 }, {} as Record<string, string[]>);
 
-export const descriptionFor = (entry: BlogEntry): string => {
+/** hand-written copy if there is any, otherwise the parent section */
+export const descriptionFor = (entry: BlogEntry): string | null => {
     const known = descByLink[entry.link];
-    if (known && known.length) return known.join(" · ");
-    return `${entry.category} // ${entry.topic.replace(/\.md$/i, "")}`;
+    if (known?.length) return known.join(" · ");
+    return entry.category === entry.title ? null : entry.category;
 };
 
 /**

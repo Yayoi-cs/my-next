@@ -1,34 +1,48 @@
-import Link from "next/link";
+"use client";
+
+import { useEffect, useState } from "react";
+
+const LINKS = [
+    { id: "whoami", label: "whoami" },
+    { id: "blog", label: "Blog" },
+];
 
 const HeaderComponent: React.FC = () => {
+    const [current, setCurrent] = useState("top");
+
+    useEffect(() => {
+        const observer = new IntersectionObserver(
+            (entries) => {
+                // one batch can hold several changes in order; the last one is current
+                const seen = entries.filter((e) => e.isIntersecting).pop();
+                if (seen) setCurrent(seen.target.id);
+            },
+            // only the section crossing the middle of the screen counts
+            { rootMargin: "-50% 0px -50% 0px" },
+        );
+        document.querySelectorAll("main > section").forEach((el) => observer.observe(el));
+        return () => observer.disconnect();
+    }, []);
+
     return (
-        <header className="fixed top-0 left-0 z-40 flex w-full items-center border-b border-white/10 bg-[#05080a]/80 px-5 py-3 font-sans backdrop-blur-md">
-            <Link
-                href={"/home"}
-                className="text-lg font-semibold text-white transition-colors hover:text-gray-300"
+        <header className="site-header gutter z-40 flex h-16 w-full items-center justify-between md:h-20">
+            <a
+                href="#top"
+                className="-ml-2 px-2 py-3 text-lg font-bold text-brand"
             >
                 tsune
-            </Link>
-
-            <nav className="ml-auto flex items-center gap-1 text-sm">
-                <Link
-                    href={"/home"}
-                    className="rounded px-3 py-1 text-gray-400 transition-colors hover:bg-white/5 hover:text-white"
-                >
-                    Home
-                </Link>
-                <Link
-                    href={"/home#whoami"}
-                    className="rounded px-3 py-1 text-gray-400 transition-colors hover:bg-white/5 hover:text-white"
-                >
-                    whoami
-                </Link>
-                <Link
-                    href={"/home#blog"}
-                    className="rounded px-3 py-1 text-gray-400 transition-colors hover:bg-white/5 hover:text-white"
-                >
-                    Blog
-                </Link>
+            </a>
+            <nav className="-mr-3 flex">
+                {LINKS.map(({ id, label }) => (
+                    <a
+                        key={id}
+                        href={`#${id}`}
+                        aria-current={current === id ? "true" : undefined}
+                        className="px-3 py-3 decoration-2 underline-offset-8 hover:text-brand aria-[current]:text-brand aria-[current]:underline"
+                    >
+                        {label}
+                    </a>
+                ))}
             </nav>
         </header>
     );

@@ -1,10 +1,10 @@
 import type {Metadata} from "next";
-import {JetBrains_Mono} from "next/font/google";
+import {Archivo} from "next/font/google";
 import "./globals.css";
 import nextConfig from "../../next.config.mjs";
 const BasePath = nextConfig.basePath || ""
 
-const mono = JetBrains_Mono({subsets: ["latin"]});
+const archivo = Archivo({subsets: ["latin"], axes: ["wdth"]});
 
 export const metadata: Metadata = {
     title: "pwned by tsune",
@@ -23,11 +23,11 @@ export default function RootLayout({
             <link type={"image/x-icon"} rel="icon" sizes="32x32" href={BasePath + "/favicons/favicon-32x32.png"}/>
             <link type={"image/x-icon"} rel="icon" sizes="16x16" href={BasePath + "/favicons/favicon-16x16.png"}/>
             <link rel="manifest" href={BasePath + "/favicons/site.webmanifest"}/>
-            <link rel="mask-icon" href={BasePath + "/favicons/safari-pinned-tab.svg"} color="#00ff9c"/>
-            <meta name="msapplication-TileColor" content="#05080a"/>
-            <meta name="theme-color" content="#05080a"/>
+            <link rel="mask-icon" href={BasePath + "/favicons/safari-pinned-tab.svg"} color="#660874"/>
+            <meta name="msapplication-TileColor" content="#660874"/>
+            <meta name="theme-color" content="#ffffff"/>
         </head>
-        <body className={`${mono.className} scanlines`}>{children}</body>
+        <body className={archivo.className}>{children}</body>
         </html>
     );
 }
