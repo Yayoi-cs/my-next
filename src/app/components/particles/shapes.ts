@@ -187,11 +187,11 @@ const laptopAt = (s: number): Point[] => {
 };
 
 /**
- * CPU package lying in the xz plane: a square body with flat contacts on all
- * four sides and a raised die whose cores show as tiles.
+ * Graphics card seen from the fan side: shroud with two fans, slot bracket on
+ * the left and the edge connector below.
  */
-const chip = (): Point[] => {
-    const s = 0.028;
+const graphicsCard = (): Point[] => {
+    const s = 0.026;
     const points: Point[] = [];
     const add = (x: number, y: number, z: number, tone: number) =>
         points.push([x, y, z, tone, NO_ARC]);
@@ -200,60 +200,67 @@ const chip = (): Point[] => {
         const n = Math.max(1, Math.round((b - a) / step));
         return Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
     };
-    /** Repeat a point on all four sides. */
-    const fourfold = (x: number, y: number, z: number, tone: number) => {
-        add(x, y, z, tone);
-        add(z, y, -x, tone);
-        add(-x, y, -z, tone);
-        add(-z, y, x, tone);
+    const circle = (cx: number, cy: number, r: number, z: number, step: number, tone: number) => {
+        const n = Math.max(1, Math.round((2 * Math.PI * r) / step));
+        for (let i = 0; i < n; i++) {
+            const t = (i / n) * 2 * Math.PI;
+            add(cx + Math.cos(t) * r, cy + Math.sin(t) * r, z, tone);
+        }
     };
-    const square = (half: number, y: number, step: number, tone: number) => {
-        for (const x of range(-half, half, step).slice(1)) fourfold(x, y, half, tone);
+    const outline = (w: number, h: number, z: number, step: number, tone: number) => {
+        for (const x of range(-w, w, step)) {
+            add(x, -h, z, tone);
+            add(x, h, z, tone);
+        }
+        for (const y of range(-h, h, step).slice(1, -1)) {
+            add(-w, y, z, tone);
+            add(w, y, z, tone);
+        }
     };
 
-    const BODY = 0.62;
-    const DIE = 0.32;
-    const DIE_TOP = 0.07;
+    const W = 0.98;
+    const H = 0.46;
+    const FRONT = 0.13;
+    const FANS = [-0.475, 0.475];
+    const FAN_R = 0.38;
 
-    // body: top face around the die, and its sides
-    for (const x of range(-BODY, BODY, s * 1.5))
-        for (const z of range(-BODY, BODY, s * 1.5)) {
-            const r = Math.max(Math.abs(x), Math.abs(z));
-            if (r > DIE + s && r < BODY - s * 0.5) add(x, 0, z, 0.2);
-        }
-    square(BODY, 0, s * 0.7, 1);
-    square(BODY, -0.045, s, 0.6);
-    square(BODY, -0.09, s * 0.7, 0.9);
+    // shroud: front face around the fans, and its sides
+    for (const x of range(-W, W, s * 1.5).slice(1, -1))
+        for (const y of range(-H, H, s * 1.5).slice(1, -1))
+            if (FANS.every((cx) => Math.hypot(x - cx, y) > FAN_R + s)) add(x, y, FRONT, 0.25);
+    outline(W, H, FRONT, s * 0.7, 1);
+    for (const z of range(-FRONT, FRONT, s * 1.8).slice(1, -1)) outline(W, H, z, s * 1.2, 0.5);
+    outline(W, H, -FRONT, s * 0.8, 0.8);
 
-    // mark for pin 1
-    for (const r of [0, 0.018, 0.036])
-        for (let k = 0; k < (r ? r * 400 : 1); k++) {
-            const t = (k / (r * 400 || 1)) * Math.PI * 2;
-            add(-0.5 + Math.cos(t) * r, 0.005, 0.5 + Math.sin(t) * r, 1);
-        }
+    // fans
+    const BLADES = 9;
+    for (const cx of FANS) {
+        circle(cx, 0, FAN_R, FRONT, s * 0.6, 1);
+        circle(cx, 0, FAN_R - 0.025, FRONT - 0.02, s, 0.6);
+        for (const r of range(0, 0.1, s * 0.8)) circle(cx, 0, r, FRONT, s * 0.8, 0.9);
+        for (let b = 0; b < BLADES; b++)
+            for (const r of range(0.135, 0.335, s * 0.75)) {
+                // swept back towards the tip, with a clear gap between blades
+                const start = (b / BLADES) * 2 * Math.PI - (r - 0.135) * 3;
+                const span = ((2 * Math.PI) / BLADES) * 0.62;
+                for (const t of range(0, span, (s * 0.75) / r)) {
+                    const a = start + t;
+                    add(cx + Math.cos(a) * r, Math.sin(a) * r, FRONT - 0.03, 0.7);
+                }
+            }
+    }
 
-    // die
-    square(DIE, 0, s * 0.8, 0.8);
-    square(DIE, DIE_TOP / 2, s, 0.6);
-    square(DIE, DIE_TOP, s * 0.6, 1);
-    const CORES = 4;
-    const PITCH = (2 * DIE - 0.05) / CORES;
-    for (let i = 0; i < CORES; i++)
-        for (let j = 0; j < CORES; j++) {
-            const x0 = -DIE + 0.025 + i * PITCH;
-            const z0 = -DIE + 0.025 + j * PITCH;
-            for (const x of range(x0 + 0.02, x0 + PITCH - 0.02, s * 0.7))
-                for (const z of range(z0 + 0.02, z0 + PITCH - 0.02, s * 0.7))
-                    add(x, DIE_TOP, z, 0.75);
-        }
+    // slot bracket
+    for (const y of range(-H - 0.14, H + 0.06, s))
+        for (const z of range(-FRONT - 0.02, FRONT + 0.04, s)) add(-W - 0.05, y, z, 0.75);
 
-    // contacts: short, flat and straight, so they stay calm at any size
-    const CONTACTS = 7;
-    for (let i = 0; i < CONTACTS; i++) {
-        const centre = ((i + 0.5) / CONTACTS - 0.5) * 2 * (BODY - 0.03);
-        for (const side of range(-0.04, 0.04, s * 0.7))
-            for (const out of range(0.03, 0.17, s * 0.7))
-                fourfold(centre + side, -0.045, BODY + out, 0.85);
+    // edge connector: gold fingers with a key notch
+    const FINGERS = 15;
+    for (let i = 0; i < FINGERS; i++) {
+        if (i === 3) continue;
+        const x = -0.72 + i * 0.062;
+        for (const dx of [-0.017, 0, 0.017])
+            for (const y of range(-H - 0.11, -H - 0.02, s * 0.7)) add(x + dx, y, -FRONT + 0.04, 0.9);
     }
 
     return points;
@@ -273,10 +280,10 @@ export const FLOATS_PER_VERTEX = 14;
 
 /**
  * Interleaved vertex data, one row per particle:
- * globe.xyz laptop.xyz chip.xyz  tone(globe, laptop, chip)  arc  random
+ * globe.xyz laptop.xyz card.xyz  tone(globe, laptop, card)  arc  random
  */
 export const buildVertices = (count: number): Float32Array => {
-    const shapes = [globe(count), fit(laptopAt, 0.011, count), chip()].map((points) => {
+    const shapes = [globe(count), fit(laptopAt, 0.011, count), graphicsCard()].map((points) => {
         // Spread any surplus particles evenly over the shape, hidden so that they
         // don't darken the dot they share. Then order by x so that each particle
         // travels a short way instead of crossing the screen.

@@ -12,19 +12,19 @@ const CAMERA = 2.8;
 const VERTEX = `
 attribute vec3 aGlobe;
 attribute vec3 aLaptop;
-attribute vec3 aChip;
+attribute vec3 aCard;
 attribute vec3 aTone;
 attribute float aArc;
 attribute float aRandom;
 
-uniform float uStage;   // 0 globe, 1 laptop, 2 chip
+uniform float uStage;   // 0 globe, 1 laptop, 2 graphics card
 uniform float uTime;
 uniform float uAspect;
 uniform float uPixel;   // device pixels per world unit at z = 0
 uniform float uBoost;   // enlarges fine dots on short screens
 uniform vec4 uGlobe;    // xyz offset, w scale
 uniform vec4 uLaptop;
-uniform vec4 uChip;
+uniform vec4 uCard;
 
 varying float vTone;
 varying float vAlpha;
@@ -43,7 +43,7 @@ float stagger(float t) {
 
 void main() {
   float toLaptop = stagger(clamp(uStage, 0.0, 1.0));
-  float toChip = stagger(clamp(uStage - 1.0, 0.0, 1.0));
+  float toCard = stagger(clamp(uStage - 1.0, 0.0, 1.0));
 
   // globe
   vec3 g = turn(aGlobe, sin(uTime * 0.12) * 0.45, 0.38);
@@ -63,21 +63,21 @@ void main() {
   // laptop
   vec3 a = turn(aLaptop, 0.45 + sin(uTime * 0.2) * 0.12, 0.42) * uLaptop.w + uLaptop.xyz;
 
-  // chip, turned to show the same side wherever it stands on the screen
-  float yaw = 0.55 - atan(uChip.x / ${CAMERA.toFixed(1)});
-  float pitch = 0.85 + atan(uChip.y / ${CAMERA.toFixed(1)});
-  vec3 k = turn(aChip, yaw + sin(uTime * 0.2) * 0.14, pitch) * uChip.w + uChip.xyz;
+  // graphics card, turned to show the same side wherever it stands on the screen
+  float yaw = 0.42 - atan(uCard.x / ${CAMERA.toFixed(1)});
+  float pitch = 0.2 + atan(uCard.y / ${CAMERA.toFixed(1)});
+  vec3 k = turn(aCard, yaw + sin(uTime * 0.2) * 0.14, pitch) * uCard.w + uCard.xyz;
 
-  vec3 p = mix(mix(g, a, toLaptop), k, toChip);
-  float inFlight = toLaptop * (1.0 - toLaptop) + toChip * (1.0 - toChip);
+  vec3 p = mix(mix(g, a, toLaptop), k, toCard);
+  float inFlight = toLaptop * (1.0 - toLaptop) + toCard * (1.0 - toCard);
   p += (vec3(fract(aRandom * 17.0), fract(aRandom * 71.0), fract(aRandom * 131.0)) - 0.5)
        * inFlight * 0.9;
 
-  float size = mix(mix(globeSize, 0.0052, toLaptop) * uBoost, 0.0145 * uChip.w, toChip);
+  float size = mix(mix(globeSize, 0.0052, toLaptop) * uBoost, 0.0145 * uCard.w, toCard);
   vec3 shown = step(0.0, aTone); // negative tone: surplus particle
   vec3 tone = max(aTone, 0.0);
-  vAlpha = mix(mix(globeAlpha * shown.x, 0.8 * shown.y, toLaptop), 0.85 * shown.z, toChip);
-  vTone = mix(mix(tone.x, tone.y, toLaptop), tone.z, toChip);
+  vAlpha = mix(mix(globeAlpha * shown.x, 0.8 * shown.y, toLaptop), 0.85 * shown.z, toCard);
+  vTone = mix(mix(tone.x, tone.y, toLaptop), tone.z, toCard);
 
   float depth = ${CAMERA.toFixed(1)} - p.z;
   gl_Position = vec4(p.x * ${CAMERA.toFixed(1)} / uAspect, p.y * ${CAMERA.toFixed(1)}, depth * 0.5 - 0.1, depth);
@@ -103,7 +103,7 @@ void main() {
 const ATTRIBUTES: [name: string, size: number][] = [
     ["aGlobe", 3],
     ["aLaptop", 3],
-    ["aChip", 3],
+    ["aCard", 3],
     ["aTone", 3],
     ["aArc", 1],
     ["aRandom", 1],
@@ -168,7 +168,7 @@ const ParticleField: React.FC = () => {
             gl.enable(gl.BLEND);
             gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
             uniforms = Object.fromEntries(
-                ["uStage", "uTime", "uAspect", "uPixel", "uBoost", "uGlobe", "uLaptop", "uChip"].map((name) => [
+                ["uStage", "uTime", "uAspect", "uPixel", "uBoost", "uGlobe", "uLaptop", "uCard"].map((name) => [
                     name,
                     gl.getUniformLocation(program, name),
                 ]),
@@ -195,14 +195,14 @@ const ParticleField: React.FC = () => {
                 gl.uniform4f(uniforms.uGlobe, aspect * 0.42, 0.02, -0.2, 0.84);
                 gl.uniform4f(uniforms.uLaptop, aspect * -0.43, 0, 0, Math.min(0.75, aspect * 0.35));
                 // on a short screen the heading takes up more of the height
-                if (h < 560) gl.uniform4f(uniforms.uChip, aspect * -0.567, -0.32, 0, 0.5);
-                else gl.uniform4f(uniforms.uChip, aspect * -0.567, -0.12, 0, Math.min(0.56, aspect * 0.3));
+                if (h < 560) gl.uniform4f(uniforms.uCard, aspect * -0.567, -0.32, 0, 0.5);
+                else gl.uniform4f(uniforms.uCard, aspect * -0.567, -0.12, 0, Math.min(0.56, aspect * 0.3));
             } else {
                 // above the text
                 gl.uniform4f(uniforms.uGlobe, aspect * 0.16, 0.26, -0.2, aspect * 0.92);
                 gl.uniform4f(uniforms.uLaptop, aspect * 0.04, 0.3, 0, aspect * 0.68);
                 const size = Math.min(0.3, aspect * 0.5);
-                gl.uniform4f(uniforms.uChip, aspect * 0.9 - size * 1.1, 0.55, 0, size);
+                gl.uniform4f(uniforms.uCard, aspect * 0.9 - size * 1.1, 0.55, 0, size);
             }
         };
 
